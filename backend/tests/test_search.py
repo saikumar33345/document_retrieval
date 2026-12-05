@@ -77,6 +77,18 @@ def test_ties_are_sorted_by_id():
     assert [result.id for result in rank_documents(index, "Mars").results] == [3, 7]
 
 
+def test_query_term_order_does_not_break_a_tie():
+    index = build_index([
+        document(1, name="alpha beta gamma gamma gamma gamma gamma gamma"),
+        document(2, name="alpha alpha alpha alpha alpha alpha beta gamma"),
+    ])
+    for query in ("alpha beta gamma", "gamma beta alpha"):
+        results = rank_documents(index, query).results
+        assert [result.id for result in results] == [1, 2]
+        assert results[0].relevance_score == results[1].relevance_score
+        assert results[0].matched_terms == query.split()
+
+
 def test_rebuilding_does_not_mutate_previous_snapshot():
     original = document(1, name="Database")
     first = build_index([original])

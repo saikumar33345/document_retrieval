@@ -5,11 +5,12 @@ from threading import Lock
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import InterfaceError, OperationalError, SQLAlchemyError, TimeoutError
 from sqlalchemy.orm import sessionmaker
+from starlette.middleware.base import RequestResponseEndpoint
 
 from .config import frontend_origins
 from .database import Base, make_engine
@@ -44,17 +45,10 @@ def create_app(engine: Engine | None = None) -> FastAPI:
                 db_engine.dispose()
 
     app = FastAPI(title="Document Intelligence & Search", version="1.0.0", lifespan=lifespan)
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=frontend_origins(),
-        allow_methods=["GET", "POST", "PUT", "DELETE"],
-        allow_headers=["Content-Type"],
-    )
     app.include_router(router)
 
     @app.exception_handler(RequestValidationError)
-    async def validation_error(request: Request, error: RequestValidationError) -> JSONResponse:
-        # Only send field names and safe messages back to the caller.
+    async def validation_error(_request: Request, error: RequestValidationError) -> JSONResponse:
         errors = [
             {"field": ".".join(map(str, item["loc"])), "message": item["msg"]}
             for item in error.errors()
@@ -65,7 +59,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         )
 
     @app.exception_handler(SQLAlchemyError)
-    async def database_error(request: Request, error: SQLAlchemyError) -> JSONResponse:
+    async def database_error(_request: Request, error: SQLAlchemyError) -> JSONResponse:
         unavailable = isinstance(error, (OperationalError, InterfaceError, TimeoutError))
         unavailable = unavailable or getattr(error, "connection_invalidated", False)
         sqlstate = getattr(getattr(error, "orig", None), "pgcode", None)
@@ -74,10 +68,21 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         message = "Database temporarily unavailable." if unavailable else "Database operation failed."
         return JSONResponse(status_code=code, content={"detail": message})
 
-    @app.exception_handler(Exception)
-    async def unexpected_error(request: Request, error: Exception) -> JSONResponse:
-        logger.error("Unhandled request error (%s).", type(error).__name__, exc_info=error)
-        return JSONResponse(status_code=500, content={"detail": "Unexpected server error."})
+    @app.middleware("http")
+    async def unexpected_error(request: Request, call_next: RequestResponseEndpoint) -> Response:
+        try:
+            return await call_next(request)
+        except Exception:
+            logger.exception("Unexpected request error.")
+            return JSONResponse(status_code=500, content={"detail": "Unexpected server error."})
+
+    # CORS wraps the error middleware so the frontend can read 500 responses.
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=frontend_origins(),
+        allow_methods=["GET", "POST", "PUT", "DELETE"],
+        allow_headers=["Content-Type"],
+    )
 
     @app.get("/health", tags=["Health"])
     def health(request: Request) -> dict[str, str]:

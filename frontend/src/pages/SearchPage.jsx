@@ -14,7 +14,8 @@ export default function SearchPage({ onView }) {
   async function handleSubmit(event) {
     event.preventDefault()
     if (loading) return
-    if (!query.trim()) {
+    const trimmedQuery = query.trim()
+    if (!trimmedQuery) {
       setError('Enter a keyword or a question to search.')
       setResult(null)
       return
@@ -25,7 +26,7 @@ export default function SearchPage({ onView }) {
     const controller = new AbortController()
     searchRequest.current = controller
     try {
-      setResult(await api.search(query.trim(), mode, controller.signal))
+      setResult(await api.search(trimmedQuery, mode, controller.signal))
     } catch (failure) {
       if (failure.name !== 'AbortError') setError(failure.message)
     } finally {
@@ -37,7 +38,6 @@ export default function SearchPage({ onView }) {
     <section aria-labelledby="search-heading">
       <div className="page-heading">
         <h1 id="search-heading">Search documents</h1>
-        <p>Find relevant documents with a keyword or a question.</p>
       </div>
       <form className="search-panel" onSubmit={handleSubmit}>
         <fieldset className="modes" disabled={loading}>
@@ -62,7 +62,7 @@ export default function SearchPage({ onView }) {
             placeholder={mode === 'keyword' ? 'e.g. database design' : 'e.g. How can I optimize SQL queries?'}
           />
           <button className="button primary" type="submit" disabled={loading}>
-            {loading ? 'Searching…' : 'Search'}
+            Search
           </button>
         </div>
       </form>

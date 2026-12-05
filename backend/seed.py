@@ -5,7 +5,6 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.database import Base, make_engine
 from app.models import Document
 
-# Each tuple contains a name, category, short description, and full document text.
 SAMPLES = [
     (
         "Database Design Fundamentals",
@@ -21,11 +20,11 @@ SAMPLES = [
         "SQL Query Optimization",
         "Database",
         "Use query plans to improve a slow reporting query.",
-        "A monthly sales report initially reads the entire orders table. Use EXPLAIN to "
-        "inspect the SQL query plan and compare estimated row counts with observed counts. "
-        "Filter by the date range early and return only the columns the report needs. "
-        "Test an index on the order date when the filter is selective, and measure the "
-        "latency before and after to validate the optimization.",
+        "A monthly sales report scans the entire orders table. Use EXPLAIN to inspect the "
+        "SQL query plan and EXPLAIN ANALYZE on the SELECT to compare estimated and actual "
+        "row counts. Add a date range to the WHERE clause and select only the columns "
+        "the report needs. If the date range matches few rows, test an index on the "
+        "order date and compare latency before and after.",
     ),
     (
         "Database Indexing Strategies",

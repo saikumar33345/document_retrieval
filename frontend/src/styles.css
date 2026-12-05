@@ -29,15 +29,7 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
 .shell { width: min(100% - 3rem, 68rem); margin-inline: auto; }
 .topbar { background: #132940; color: #fff; border-bottom: 3px solid #4b8aec; }
 .topbar-inner { min-height: 4.5rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
-.brand { display: flex; align-items: center; gap: .65rem; font-size: 1rem; font-weight: 700; }
-.brand-icon {
-  display: inline-block;
-  flex: 0 0 1.05rem;
-  height: 1.3rem;
-  border: 2px solid #abd2ff;
-  border-radius: 3px;
-  background: repeating-linear-gradient(to bottom, #abd2ff 0 2px, transparent 2px 5px) center / 50% 7px no-repeat;
-}
+.brand { font-weight: 700; }
 
 nav { display: flex; gap: .3rem; flex-wrap: wrap; }
 nav button { color: #e0ecf9; background: transparent; border: 1px solid transparent; border-radius: 7px; padding: .45rem .75rem; }
@@ -128,6 +120,7 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .notice { border: 1px solid #c1d6ee; border-radius: 8px; background: #eaf3fd; }
 .notice.error { color: #861f2e; background: #fff1f2; border-color: #ecc0c5; }
 .notice.success { color: #1d5a40; background: #e9f6ee; border-color: #abd9bd; }
+.notice.warning { color: #774a16; background: #fff5e5; border-color: #e7c692; }
 
 dialog { width: min(100% - 2rem, 47rem); max-height: 88vh; overflow: auto; padding: clamp(1rem, 4vw, 1.7rem); color: var(--ink); }
 dialog::backdrop { background: #10243bb0; }

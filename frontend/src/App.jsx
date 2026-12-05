@@ -14,10 +14,10 @@ export default function App() {
   const [section, setSection] = useState('search')
   const [editing, setEditing] = useState(null)
   const [viewing, setViewing] = useState(null)
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useState(null)
 
   function navigate(destination, editId = null) {
-    setNotice('')
+    setNotice(null)
     setEditing(editId)
     setSection(destination)
   }
@@ -31,7 +31,7 @@ export default function App() {
     <>
       <header className="topbar">
         <div className="shell topbar-inner">
-          <span className="brand"><span className="brand-icon" aria-hidden="true" />Document Intelligence</span>
+          <span className="brand">Document Intelligence</span>
           <nav aria-label="Main navigation">
             {sections.map(([name, label]) => (
               <button
@@ -46,7 +46,11 @@ export default function App() {
         </div>
       </header>
       <main className="shell main">
-        {notice && <p className="notice success" role="status">{notice}</p>}
+        {notice && (
+          <p className={notice.warning ? 'notice warning' : 'notice success'} role="status">
+            {notice.message}
+          </p>
+        )}
         {section === 'search' && <SearchPage onView={setViewing} />}
         {section === 'manage' && (
           <ManagePage

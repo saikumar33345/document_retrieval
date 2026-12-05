@@ -26,6 +26,10 @@ def test_short_technical_tokens_and_word_boundaries():
     assert document_terms("HTTP-API") == ["http", "api"]
 
 
+def test_document_is_searchable():
+    assert query_terms("document documents") == {"document": "document"}
+
+
 @pytest.mark.parametrize("phrase", ["", " \t\n ", "please tell me about the", "...?!", "x"])
 def test_empty_processed_query(phrase):
     assert query_terms(phrase) == {}

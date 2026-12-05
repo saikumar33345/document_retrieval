@@ -6,15 +6,16 @@ export default function ManagePage({ onView, onEdit, onCreate, onMutation }) {
   const [documents, setDocuments] = useState([])
   const [loading, setLoading] = useState(true)
   const [deleting, setDeleting] = useState(null)
-  const [error, setError] = useState('')
+  const [listError, setListError] = useState('')
+  const [deleteError, setDeleteError] = useState('')
   const [refresh, setRefresh] = useState(0)
 
   useEffect(() => {
     const controller = new AbortController()
     setLoading(true)
-    setError('')
+    setListError('')
     api.list(controller.signal).then(setDocuments).catch((failure) => {
-      if (failure.name !== 'AbortError') setError(failure.message)
+      if (failure.name !== 'AbortError') setListError(failure.message)
     }).finally(() => {
       if (!controller.signal.aborted) setLoading(false)
     })
@@ -24,21 +25,21 @@ export default function ManagePage({ onView, onEdit, onCreate, onMutation }) {
   async function remove(document) {
     if (!window.confirm(`Delete “${document.name}”?`)) return
     setDeleting(document.id)
-    setError('')
+    setDeleteError('')
+    let notice = { message: 'Document deleted.' }
     try {
       await api.remove(document.id)
-      onMutation('Document deleted.')
-      setRefresh((value) => value + 1)
     } catch (failure) {
-      if (failure.committed) {
-        onMutation(failure.message)
-        setRefresh((value) => value + 1)
-      } else {
-        setError(failure.message)
+      if (!failure.committed) {
+        setDeleteError(failure.message)
+        return
       }
+      notice = { message: failure.message, warning: true }
     } finally {
       setDeleting(null)
     }
+    onMutation(notice)
+    setRefresh((value) => value + 1)
   }
 
   return (
@@ -46,13 +47,16 @@ export default function ManagePage({ onView, onEdit, onCreate, onMutation }) {
       <div className="page-heading heading-actions">
         <div>
           <h1 id="manage-heading">Manage documents</h1>
-          <p>{documents.length} {documents.length === 1 ? 'document' : 'documents'}</p>
+          {!loading && !listError && (
+            <p>{documents.length} {documents.length === 1 ? 'document' : 'documents'}</p>
+          )}
         </div>
         <button className="button primary" onClick={onCreate}>Create document</button>
       </div>
       {loading && <p className="notice" role="status">Loading documents…</p>}
-      {error && <p className="notice error" role="alert">{error}</p>}
-      {!loading && !error && documents.length === 0 && (
+      {listError && <p className="notice error" role="alert">{listError}</p>}
+      {deleteError && <p className="notice error" role="alert">{deleteError}</p>}
+      {!loading && !listError && documents.length === 0 && (
         <p className="empty">There are no documents yet. Create one to start your collection.</p>
       )}
       <div className="document-list">

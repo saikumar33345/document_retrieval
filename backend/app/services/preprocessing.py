@@ -1,4 +1,5 @@
 import re
+from collections.abc import Iterator
 
 from nltk.stem import SnowballStemmer
 
@@ -9,14 +10,13 @@ STOP_WORDS = frozenset(
     they them their this that these those can could would should may might will do
     does did have has had where what which who when why how about and or of to in
     for on at by from with as into if but then than so some any all such also there
-    here find information please tell show give learn explain documents document
+    here find information please tell show give learn explain
     """.split()
 )
 STEMMER = SnowballStemmer("english")
 
 
-def normalized_tokens(text: str):
-    """Yield each searchable token and its spelling in the original text."""
+def normalized_tokens(text: str) -> Iterator[tuple[str, str]]:
     for match in TOKEN_PATTERN.finditer(text):
         original = match.group()
         token = original.casefold()

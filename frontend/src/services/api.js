@@ -2,14 +2,14 @@ const baseUrl = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000').replac
 
 class ApiError extends Error {
   constructor(status, detail) {
-    const validation = detail?.errors?.map(({ field, message }) => `${field.split('.').at(-1)}: ${message}`)
-    super(
-      validation?.length
-        ? validation.join(' ')
-        : typeof detail === 'string'
-          ? detail
-          : detail?.message || `Request failed (HTTP ${status}).`,
-    )
+    let message = typeof detail === 'string' ? detail : detail?.message
+    if (Array.isArray(detail?.errors) && detail.errors.length) {
+      message = detail.errors.map(({ field, message }) => {
+        const name = field.split('.').at(-1)
+        return /^\d+$/.test(name) ? message : `${name}: ${message}`
+      }).join(' ')
+    }
+    super(message || `Request failed (HTTP ${status}).`)
     this.committed = detail?.code === 'mutation_committed_index_unavailable'
   }
 }
@@ -31,9 +31,15 @@ async function request(path, { method = 'GET', body, signal } = {}) {
 
   if (!response.ok) {
     const payload = await response.json().catch(() => ({}))
-    throw new ApiError(response.status, payload.detail)
+    throw new ApiError(response.status, payload?.detail)
   }
-  return response.status === 204 ? undefined : response.json()
+  if (response.status === 204) return
+  try {
+    return await response.json()
+  } catch (error) {
+    if (error.name === 'AbortError') throw error
+    throw new Error('The API returned an invalid response.')
+  }
 }
 
 export const api = {

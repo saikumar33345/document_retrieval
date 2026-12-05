@@ -34,8 +34,7 @@ export default function DocumentForm({ id, onSaved, onCancel }) {
 
   async function save(event) {
     event.preventDefault()
-    const body = { ...values, name: values.name.trim(), category: values.category.trim(), description: values.description.trim() }
-    const blank = fields.find(({ name }) => !body[name].trim())
+    const blank = fields.find(({ name }) => !values[name].trim())
     if (blank) {
       setError(`${blank.label} is required.`)
       return
@@ -44,11 +43,11 @@ export default function DocumentForm({ id, onSaved, onCancel }) {
     setSaving(true)
     setError('')
     try {
-      if (id) await api.update(id, body)
-      else await api.create(body)
-      onSaved(id ? 'Document updated.' : 'Document created.')
+      if (id) await api.update(id, values)
+      else await api.create(values)
+      onSaved({ message: id ? 'Document updated.' : 'Document created.' })
     } catch (failure) {
-      if (failure.committed) onSaved(failure.message)
+      if (failure.committed) onSaved({ message: failure.message, warning: true })
       else setError(failure.message)
     } finally {
       setSaving(false)
@@ -59,7 +58,6 @@ export default function DocumentForm({ id, onSaved, onCancel }) {
     <section aria-labelledby="form-heading">
       <div className="page-heading">
         <h1 id="form-heading">{id ? 'Edit document' : 'Create document'}</h1>
-        {!id && <p>Enter the document details and text below.</p>}
       </div>
       {loading && <p className="notice" role="status">Loading document…</p>}
       {error && <p className="notice error" role="alert">{error}</p>}

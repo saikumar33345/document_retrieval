@@ -40,8 +40,6 @@ def delete_document(session: Session, document_id: int) -> None:
 
 def commit_document(session: Session) -> None:
     try:
-        # Populate generated IDs and timestamps before the transaction is committed.
-        session.flush()
         session.commit()
     except IntegrityError as error:
         session.rollback()
