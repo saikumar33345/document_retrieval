@@ -15,11 +15,13 @@ class DocumentInput(BaseModel):
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=NAME_LENGTH)]
     category: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=CATEGORY_LENGTH)]
     description: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=DESCRIPTION_LENGTH)]
-    content: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=CONTENT_LENGTH)]
+    content: Annotated[str, StringConstraints(min_length=1, max_length=CONTENT_LENGTH)]
 
     @field_validator("name", "category", "description", "content")
     @classmethod
-    def reject_nul(cls, value: str) -> str:
+    def validate_text(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("This field cannot be blank.")
         if "\x00" in value:
             raise ValueError("Null characters are invalid.")
         return value
