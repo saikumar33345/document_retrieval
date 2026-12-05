@@ -2,7 +2,7 @@
 
 ## Overview
 
-A local web app for storing and finding text documents. Users enter records by hand and search them with keywords or questions. Search results show the score and the terms that matched each field.
+A web application for storing, searching, and retrieving text documents. Users create documents manually and search using keywords or natural-language questions. A custom field-weighted BM25 engine ranks matching documents and explains their relevance.
 
 ## Features
 
@@ -20,6 +20,8 @@ A local web app for storing and finding text documents. Users enter records by h
 | PostgreSQL, SQLAlchemy, and psycopg2 | Persistent storage, transactions, constraints, and parameterized database access |
 | Python regex and NLTK Snowball | Tokenization and English stemming without downloading language data |
 | Python dictionaries, `Counter`, and math functions | Field-specific inverted index and custom BM25 scoring |
+
+FastAPI was chosen for its request validation and built-in API documentation, PostgreSQL for persistent storage and relational constraints, and React for a simple interactive interface. Implementing BM25 directly provides control over ranking, field weights, and match explanations without requiring an external search service or embedding model.
 
 ## Project Architecture
 
@@ -87,7 +89,22 @@ After text scanning, building the index takes `O(T + NF)` time and space, where 
 
 A search with no matches returns 200 with an empty `results` array. Invalid requests return 422, missing documents return 404, and duplicate names return 409. Database or index outages return 503. Errors use a `detail` field.
 
-Example natural-language request body
+| Scenario | HTTP status |
+| --- | --- |
+| Empty, invalid, or too-short query | 422 |
+| Valid query with no matches | 200 |
+| Nonexistent document ID | 404 |
+| Missing or invalid required fields | 422 |
+| Duplicate document name | 409 |
+| Database or search index unavailable | 503 |
+
+### Example queries
+
+- `JWT` — a focused query that returns one document on the fresh seed.
+- `database` — a broader query for exploring ranked matches.
+- `quantum astronomy` — an unrelated query for checking the empty-result behavior.
+
+### Example natural-language request body
 
 ```json
 {"query": "Where can I find information about database design?"}
@@ -195,11 +212,23 @@ The suite covers preprocessing, BM25 calculations, ranking ties, API validation,
 
 ## Known Limitations
 
-- Lexical search can miss synonyms and does not reliably interpret intent or negation.
-- Field weights are manually selected. Scores measure relevance for one query and do not represent probabilities.
-- Full index rebuilds and unpaginated results grow more expensive as the corpus grows.
-- Multiple backend processes or direct database writes would need additional index synchronization.
+- Retrieval is lexical: BM25 depends on overlapping terms after preprocessing. A relevant document may be missed when a query uses synonyms or paraphrases with no shared terms. For example, a query about speeding up database reads may not retrieve an article about SQL query optimization if their processed terms do not overlap.
+- Natural-language queries are reduced to searchable terms rather than interpreted semantically. The system does not reliably understand context, intent, or negation.
+- Field weights are manually selected. BM25 scores express relative relevance within a query, not probabilities.
+- Full index rebuilds and unpaginated results become more expensive as the collection grows. Multiple backend processes or direct database writes would require additional index synchronization.
 
 ## Future Improvements
 
-Evaluate incremental or persistent indexes, synonym expansion, pagination, and benchmarking on larger collections. A labeled query set could also help evaluate semantic or hybrid search.
+### Semantic search
+
+Add an embedding-based retrieval path using a sentence-transformer model. Generate embeddings for document names, descriptions, and content, and compare them with query embeddings using cosine similarity. PostgreSQL with the pgvector extension could store and search these embeddings without introducing a separate database. Embeddings would need to be refreshed when documents are created or updated and removed when documents are deleted.
+
+This would help retrieve documents with similar meanings even when the query and document use different vocabulary. Longer documents could be split into passages to improve retrieval of specific information.
+
+### Hybrid retrieval
+
+Combine the existing BM25 engine with semantic search. BM25 would preserve exact keyword and technical identifier matching, while semantic retrieval would help with synonyms, paraphrases, and natural-language questions. The two ranked result lists could be combined using Reciprocal Rank Fusion (RRF), avoiding the need to directly compare raw BM25 and cosine similarity scores.
+
+A labeled set of representative queries and relevant documents could be used to compare lexical, semantic, and hybrid retrieval using metrics such as Recall@K, MRR, and nDCG@K. This would help determine whether hybrid retrieval improves ranking quality rather than assuming it does.
+
+Other improvements include incremental index updates, persistent indexes, pagination, and performance benchmarking on larger document collections.
